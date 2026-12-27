@@ -1,0 +1,19 @@
+{
+  "name": "MYGPT AI – Personal AI Assistant",
+  "short_name": "MYGPT AI",
+  "description": "Advanced personal AI assistant for chat, voice, vision, documents, web search, and image generation.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050814",
+  "theme_color": "#090e22",
+  "icons": [
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities", "education"]
+}

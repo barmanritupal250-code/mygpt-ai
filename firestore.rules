@@ -1,0 +1,562 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - userId: string (required, immutable, must equal doc ID & auth.uid)
+    //   - name: string (required, 1..120 chars)
+    //   - email: string (required, immutable, valid email, 3..254 chars; client create requires verified token email match)
+    //   - profilePicture: string (optional, <= 2048 chars, empty or https:// URL or users/{uid}/... path)
+    //   - role: string (required, immutable by client, 'user' | 'admin'; create locked to 'user')
+    //   - plan: string (required, immutable by client, 'free' | 'pro'; create locked to 'free')
+    //   - createdAt: timestamp | ISO-8601 string (required, immutable)
+    //   - updatedAt: timestamp | ISO-8601 string (required)
+    //   - emailVerified: bool (optional, immutable by client; cannot spoof true)
+    //   - disabled: bool (optional, immutable by client; create must be false or omitted)
+    // Note: Express Admin SDK handles creating unverified profiles immediately upon signup.
+    //
+    // Collection: conversations
+    // Document ID: {conversationId}
+    // Fields:
+    //   - conversationId: string (required, immutable, 1..128 chars, equals doc ID)
+    //   - userId: string (required, immutable, equals auth.uid)
+    //   - title: string (required, 1..200 chars)
+    //   - folder: string (optional, 0..60 chars)
+    //   - archived: bool (required)
+    //   - pinned: bool (optional)
+    //   - model: string (optional, 0..100 chars)
+    //   - personality: string (optional, 0..60 chars)
+    //   - messageCount: int (optional, immutable by client, 0 on create; Admin SDK increments)
+    //   - createdAt: timestamp | ISO-8601 string (required, immutable)
+    //   - updatedAt: timestamp | ISO-8601 string (required)
+    //
+    // Collection: messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - messageId: string (required, immutable, 1..128 chars, equals doc ID)
+    //   - conversationId: string (required, immutable, 1..128 chars, valid doc ID referencing owner's conversation)
+    //   - userId: string (required, immutable, equals auth.uid)
+    //   - role: string (required, immutable, 'user' | 'assistant' | 'system'; client create/update locked to 'user')
+    //   - content: string (required, 0..100000 chars)
+    //   - timestamp: timestamp | ISO-8601 string (required, immutable)
+    //   - attachments: list (optional, <= 10 strictly validated attachment maps on client create; immutable on update)
+    //   - citations: list (optional, <= 30 items; Admin SDK only, disallowed on client create)
+    //   - model: string (optional, 0..100 chars; Admin SDK only, disallowed on client create)
+    //   - interactionId: string (optional, 0..200 chars; Admin SDK only, disallowed on client create)
+    //   - edited: bool (optional)
+    //   - webSearchUsed: bool (optional; Admin SDK only, disallowed on client create)
+    //
+    // Collection: memories
+    // Document ID: {memoryId}
+    // Fields:
+    //   - memoryId: string (required, immutable, 1..128 chars, equals doc ID)
+    //   - userId: string (required, immutable, equals auth.uid)
+    //   - content: string (required, 1..2000 chars)
+    //   - category: string (optional, 0..60 chars)
+    //   - approved: bool (optional)
+    //   - createdAt: timestamp | ISO-8601 string (required, immutable)
+    //   - updatedAt: timestamp | ISO-8601 string (required)
+    //
+    // Collection: userSettings
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - userId: string (required, immutable, equals doc ID & auth.uid)
+    //   - theme: string (required, 'light' | 'dark' | 'system')
+    //   - accent: string (optional, 0..30 chars)
+    //   - language: string (required, 2..20 chars, BCP-47/ISO code matching ^[a-zA-Z0-9-]+$)
+    //   - voiceSettings: map (optional, strict allowlist: voiceURI, gender, lang, rate, pitch, autoPlay, useServerTts)
+    //   - aiPreferences: map (optional, strict allowlist: defaultModel, defaultPersonality, customInstructions, creativity, responseStyle, webSearchDefault)
+    //   - notifications: bool (optional)
+    //   - saveHistory: bool (optional)
+    //   - memoryEnabled: bool (optional)
+    //   - updatedAt: timestamp | ISO-8601 string (required)
+    //
+    // Collection: usage
+    // Document ID: {usageId} (typically {userId}_{YYYY-MM-DD})
+    // Fields: userId (string), requestCount (int >= 0), tokenUsage (int >= 0),
+    //         imageCount (int >= 0), date (string)
+    // Access: Owner reads own docs, admin reads all. Writes denied (Admin SDK only).
+    //
+    // Collection: generatedImages
+    // Document ID: {imageId}
+    // Fields: imageId, userId, prompt, style, aspectRatio, model, storagePath/url, createdAt
+    // Access: Owner reads own docs, admin reads all. All client writes/deletes denied (Admin SDK only).
+    //
+    // Collections: errorLogs/{logId}, adminConfig/{docId}
+    // Access: Admin reads only. All client writes denied (Admin SDK only).
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user matches the target userId
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user has the admin custom claim (Admin SDK only)
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    // Validate that a map has all required keys
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that a map contains only explicitly allowed keys
+    function hasOnlyAllowedKeys(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate that specified fields are unchanged on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and length bounds
+    function validString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    // Validate optional string field safely (avoids .size() on missing fields)
+    function validOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || validString(data[field], minLen, maxLen);
+    }
+
+    // Validate optional enum string field safely
+    function validOptionalEnum(data, field, allowedValues) {
+      return !(field in data) || (data[field] is string && data[field] in allowedValues);
+    }
+
+    // Validate optional boolean field safely
+    function validOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    // Validate optional integer field within inclusive bounds
+    function validOptionalIntRange(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Validate optional numeric field (int or float) within inclusive bounds
+    function validOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Validate optional list field with maximum size bound
+    function validOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    // Validate safe document identifier (prevents path traversal via '/' or '..')
+    function isValidDocId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches("^[a-zA-Z0-9._-]+$") &&
+        !id.matches(".*\\.\\..*");
+    }
+
+    // Validate email format and length bounds
+    function isValidEmail(email) {
+      return validString(email, 3, 254) &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate strict HTTPS URL format (disallows plaintext http:// and whitespace)
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 2048 &&
+        url.matches("^https://[^\\s]+$");
+    }
+
+    // Validate storage path scoped to the authenticated user using string split (no regex uid interpolation)
+    function isScopedPath(path) {
+      return path is string &&
+        path.size() <= 2048 &&
+        path.split('/').size() >= 3 &&
+        path.split('/')[0] == 'users' &&
+        path.split('/')[1] == request.auth.uid &&
+        path.split('/')[2].size() >= 1 &&
+        !path.matches(".*\\.\\..*");
+    }
+
+    // Validate optional profilePicture (empty, https:// URL, or user-scoped storage path)
+    function validOptionalProfilePicture(data) {
+      return !('profilePicture' in data) || (
+        data.profilePicture is string &&
+        data.profilePicture.size() <= 2048 &&
+        (
+          data.profilePicture.size() == 0 ||
+          isValidUrl(data.profilePicture) ||
+          isScopedPath(data.profilePicture)
+        )
+      );
+    }
+
+    // Validate ISO 8601 date string format (format check only; prefer Firestore timestamp)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 10 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    // Validate timestamp or ISO 8601 date string
+    function isValidTimestampOrDateString(val) {
+      return (val is timestamp) || isValidDateString(val);
+    }
+
+    // Verify that a conversation exists and belongs to the authenticated user
+    function ownsConversation(conversationId) {
+      let convPath = /databases/$(database)/documents/conversations/$(conversationId);
+      return isValidDocId(conversationId) &&
+        exists(convPath) &&
+        get(convPath).data.userId == request.auth.uid;
+    }
+
+    // Validate a single client-submitted message attachment map
+    function isValidAttachment(item) {
+      return item is map &&
+        item.keys().size() > 0 &&
+        hasOnlyAllowedKeys(item, ['name', 'type', 'mimeType', 'size', 'url', 'storagePath']) &&
+        validOptionalString(item, 'name', 1, 255) &&
+        validOptionalString(item, 'type', 1, 100) &&
+        validOptionalString(item, 'mimeType', 1, 100) &&
+        validOptionalIntRange(item, 'size', 0, 10485760) &&
+        (!('url' in item) || isValidUrl(item.url)) &&
+        (!('storagePath' in item) || isScopedPath(item.storagePath));
+    }
+
+    // Validate optional client attachments list (max 10 items, each strictly validated)
+    function validOptionalAttachments(data) {
+      return !('attachments' in data) || (
+        data.attachments is list &&
+        data.attachments.size() <= 10 &&
+        (data.attachments.size() < 1 || isValidAttachment(data.attachments[0])) &&
+        (data.attachments.size() < 2 || isValidAttachment(data.attachments[1])) &&
+        (data.attachments.size() < 3 || isValidAttachment(data.attachments[2])) &&
+        (data.attachments.size() < 4 || isValidAttachment(data.attachments[3])) &&
+        (data.attachments.size() < 5 || isValidAttachment(data.attachments[4])) &&
+        (data.attachments.size() < 6 || isValidAttachment(data.attachments[5])) &&
+        (data.attachments.size() < 7 || isValidAttachment(data.attachments[6])) &&
+        (data.attachments.size() < 8 || isValidAttachment(data.attachments[7])) &&
+        (data.attachments.size() < 9 || isValidAttachment(data.attachments[8])) &&
+        (data.attachments.size() < 10 || isValidAttachment(data.attachments[9]))
+      );
+    }
+
+    // Validate optional userSettings.voiceSettings map with explicit allowlist and bounds
+    function isValidVoiceSettings(data) {
+      return !('voiceSettings' in data) || (
+        data.voiceSettings is map &&
+        hasOnlyAllowedKeys(data.voiceSettings, [
+          'voiceURI', 'gender', 'lang', 'rate', 'pitch', 'autoPlay', 'useServerTts'
+        ]) &&
+        validOptionalString(data.voiceSettings, 'voiceURI', 0, 200) &&
+        validOptionalEnum(data.voiceSettings, 'gender', ['any', 'male', 'female']) &&
+        validOptionalString(data.voiceSettings, 'lang', 0, 20) &&
+        validOptionalNumberRange(data.voiceSettings, 'rate', 0.5, 2) &&
+        validOptionalNumberRange(data.voiceSettings, 'pitch', 0.5, 2) &&
+        validOptionalBool(data.voiceSettings, 'autoPlay') &&
+        validOptionalBool(data.voiceSettings, 'useServerTts')
+      );
+    }
+
+    // Validate optional userSettings.aiPreferences map with explicit allowlist and bounds
+    function isValidAiPreferences(data) {
+      return !('aiPreferences' in data) || (
+        data.aiPreferences is map &&
+        hasOnlyAllowedKeys(data.aiPreferences, [
+          'defaultModel', 'defaultPersonality', 'customInstructions',
+          'creativity', 'responseStyle', 'webSearchDefault'
+        ]) &&
+        validOptionalString(data.aiPreferences, 'defaultModel', 0, 100) &&
+        validOptionalString(data.aiPreferences, 'defaultPersonality', 0, 60) &&
+        validOptionalString(data.aiPreferences, 'customInstructions', 0, 2000) &&
+        validOptionalNumberRange(data.aiPreferences, 'creativity', 0, 2) &&
+        validOptionalEnum(data.aiPreferences, 'responseStyle', ['concise', 'balanced', 'detailed']) &&
+        validOptionalBool(data.aiPreferences, 'webSearchDefault')
+      );
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedKeys(data, [
+          'userId', 'name', 'email', 'profilePicture', 'role',
+          'plan', 'createdAt', 'updatedAt', 'emailVerified', 'disabled'
+        ]) &&
+        hasRequiredFields(data, [
+          'userId', 'name', 'email', 'role', 'plan', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        validString(data.name, 1, 120) &&
+        isValidEmail(data.email) &&
+        validOptionalProfilePicture(data) &&
+        data.role in ['user', 'admin'] &&
+        data.plan in ['free', 'pro'] &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        isValidTimestampOrDateString(data.updatedAt) &&
+        validOptionalBool(data, 'emailVerified') &&
+        validOptionalBool(data, 'disabled');
+    }
+
+    function isValidConversation(data, conversationId) {
+      return hasOnlyAllowedKeys(data, [
+          'conversationId', 'userId', 'title', 'folder', 'archived',
+          'pinned', 'model', 'personality', 'messageCount', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'conversationId', 'userId', 'title', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidDocId(conversationId) &&
+        data.conversationId is string &&
+        data.conversationId == conversationId &&
+        data.userId is string &&
+        validString(data.title, 1, 200) &&
+        validOptionalString(data, 'folder', 0, 60) &&
+        data.archived is bool &&
+        validOptionalBool(data, 'pinned') &&
+        validOptionalString(data, 'model', 0, 100) &&
+        validOptionalString(data, 'personality', 0, 60) &&
+        validOptionalIntRange(data, 'messageCount', 0, 1000000) &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidMessage(data, messageId) {
+      return hasOnlyAllowedKeys(data, [
+          'messageId', 'conversationId', 'userId', 'role', 'content',
+          'timestamp', 'attachments', 'citations', 'model', 'interactionId',
+          'edited', 'webSearchUsed'
+        ]) &&
+        hasRequiredFields(data, [
+          'messageId', 'conversationId', 'userId', 'role', 'content', 'timestamp'
+        ]) &&
+        isValidDocId(messageId) &&
+        data.messageId is string &&
+        data.messageId == messageId &&
+        isValidDocId(data.conversationId) &&
+        data.userId is string &&
+        data.role in ['user', 'assistant', 'system'] &&
+        validString(data.content, 0, 100000) &&
+        isValidTimestampOrDateString(data.timestamp) &&
+        validOptionalList(data, 'attachments', 10) &&
+        validOptionalList(data, 'citations', 30) &&
+        validOptionalString(data, 'model', 0, 100) &&
+        validOptionalString(data, 'interactionId', 0, 200) &&
+        validOptionalBool(data, 'edited') &&
+        validOptionalBool(data, 'webSearchUsed');
+    }
+
+    function isValidMemory(data, memoryId) {
+      return hasOnlyAllowedKeys(data, [
+          'memoryId', 'userId', 'content', 'category', 'approved',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'memoryId', 'userId', 'content', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidDocId(memoryId) &&
+        data.memoryId is string &&
+        data.memoryId == memoryId &&
+        data.userId is string &&
+        validString(data.content, 1, 2000) &&
+        validOptionalString(data, 'category', 0, 60) &&
+        validOptionalBool(data, 'approved') &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return hasOnlyAllowedKeys(data, [
+          'userId', 'theme', 'accent', 'language', 'voiceSettings',
+          'aiPreferences', 'notifications', 'saveHistory', 'memoryEnabled', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'userId', 'theme', 'language', 'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.theme in ['light', 'dark', 'system'] &&
+        validOptionalString(data, 'accent', 0, 30) &&
+        validString(data.language, 2, 20) &&
+        data.language.matches("^[a-zA-Z0-9-]+$") &&
+        isValidVoiceSettings(data) &&
+        isValidAiPreferences(data) &&
+        validOptionalBool(data, 'notifications') &&
+        validOptionalBool(data, 'saveHistory') &&
+        validOptionalBool(data, 'memoryEnabled') &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles (contains PII — owner or admin read only; no client delete)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Client create requires verified matching email and locks role='user', plan='free', disabled!=true.
+      // Express backend Admin SDK handles creating unverified profiles immediately upon signup.
+      allow create: if isOwner(userId) &&
+        isValidUser(request.resource.data, userId) &&
+        request.resource.data.role == 'user' &&
+        request.resource.data.plan == 'free' &&
+        (!('disabled' in request.resource.data) || request.resource.data.disabled == false) &&
+        request.auth.token.get('email_verified', false) == true &&
+        request.auth.token.get('email', null) is string &&
+        request.resource.data.email.lower() == request.auth.token.email.lower() &&
+        (!('emailVerified' in request.resource.data) ||
+          request.resource.data.emailVerified == false ||
+          request.resource.data.emailVerified == request.auth.token.get('email_verified', false));
+
+      // Owner can update ONLY name, profilePicture, and updatedAt
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data, userId) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'profilePicture', 'updatedAt']) &&
+        areImmutableFieldsUnchanged([
+          'userId', 'email', 'role', 'plan', 'createdAt', 'emailVerified', 'disabled'
+        ]) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.plan == resource.data.plan;
+
+      // Account deletion is performed exclusively via backend Admin SDK for cascading cleanup
+      allow delete: if false;
+    }
+
+    // 2. Conversations (strict owner-only; messageCount initialized to 0 and immutable by client)
+    match /conversations/{conversationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidConversation(request.resource.data, conversationId) &&
+        request.resource.data.userId == request.auth.uid &&
+        (!('messageCount' in request.resource.data) || request.resource.data.messageCount == 0);
+
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        isValidConversation(request.resource.data, conversationId) &&
+        areImmutableFieldsUnchanged(['conversationId', 'userId', 'createdAt', 'messageCount']) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // 3. Messages (strict owner-only; client writes limited to user role and non-AI fields)
+    match /messages/{messageId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Express Admin SDK writes assistant/system messages and AI metadata (citations, model, interactionId, webSearchUsed)
+      allow create: if isSignedIn() &&
+        isValidMessage(request.resource.data, messageId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.role == 'user' &&
+        !request.resource.data.keys().hasAny(['citations', 'model', 'interactionId', 'webSearchUsed']) &&
+        validOptionalAttachments(request.resource.data) &&
+        ownsConversation(request.resource.data.conversationId);
+
+      // Owner can only edit content and edited flag on their own user-role messages
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        resource.data.role == 'user' &&
+        isValidMessage(request.resource.data, messageId) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['content', 'edited']) &&
+        areImmutableFieldsUnchanged([
+          'messageId', 'conversationId', 'userId', 'role', 'timestamp',
+          'attachments', 'citations', 'model', 'interactionId', 'webSearchUsed'
+        ]) &&
+        ownsConversation(request.resource.data.conversationId);
+
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // 4. Memories (strict owner-only access)
+    match /memories/{memoryId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidMemory(request.resource.data, memoryId) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        isValidMemory(request.resource.data, memoryId) &&
+        areImmutableFieldsUnchanged(['memoryId', 'userId', 'createdAt']) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // 5. User settings (strict owner-only read/create/update; no client delete)
+    match /userSettings/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidUserSettings(request.resource.data, userId);
+
+      allow update: if isOwner(userId) &&
+        isValidUserSettings(request.resource.data, userId) &&
+        areImmutableFieldsUnchanged(['userId']);
+
+      allow delete: if false;
+    }
+
+    // 6. Usage metrics (owner reads own, admin reads all; Admin SDK writes only)
+    match /usage/{usageId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // 7. Generated AI images (owner reads own, admin reads all; Admin SDK handles all writes/deletes for Storage consistency)
+    match /generatedImages/{imageId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // 8. Error logs (admin read only; Admin SDK writes only)
+    match /errorLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 9. Admin configuration (admin read only; Admin SDK writes only)
+    match /adminConfig/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 10. Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

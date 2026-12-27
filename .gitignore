@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+*.log
+service-account*.json
+firebase-adminsdk*.json
+.DS_Store
+dist/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+ios/
+.capacitor/
+coverage/
+*.apk

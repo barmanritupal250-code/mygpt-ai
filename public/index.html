@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="cosmic">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("mygpt_color_scheme");
+      document.querySelector('meta[name="color-scheme"]').content =
+        saved === "light" || saved === "dark" ? saved : "dark";
+      const accent = localStorage.getItem("mygpt_accent");
+      if (accent) document.documentElement.setAttribute("data-accent", accent);
+    } catch {}
+  </script>
+  <meta name="theme-color" content="#090e22">
+  <meta name="description" content="MYGPT AI – Advanced Personal AI Assistant for intelligent chat, voice conversations, image understanding, image generation, document analysis, and live web search.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MYGPT AI – Advanced Personal AI Assistant</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 1. SPLASH SCREEN -->
+  <section id="splash-screen" class="screen-overlay" aria-label="Loading MYGPT AI">
+    <div class="splash-content">
+      <div class="splash-logo-wrap">
+        <img src="/assets/logo.svg" alt="MYGPT AI Logo">
+      </div>
+      <h1 class="splash-title">MYGPT AI</h1>
+      <p class="splash-tagline" data-i18n="tagline">Your Intelligent Personal AI Assistant</p>
+      <div class="splash-loader" aria-hidden="true">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ONBOARDING (3 pages) -->
+  <section id="onboarding-screen" class="screen-overlay hidden" aria-label="Welcome onboarding">
+    <div class="onboarding-card">
+      <div class="onboarding-top">
+        <div class="onboarding-brand">
+          <img src="/assets/logo.svg" alt="">
+          <span>MYGPT AI</span>
+        </div>
+        <button type="button" id="onboarding-skip" class="btn btn-secondary btn-sm" data-i18n="skip">Skip</button>
+      </div>
+
+      <div class="onboarding-slide active" data-step="0">
+        <div class="onboarding-art">
+          <div class="orb-core"></div>
+          <svg class="art-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4Z"/><path d="m19 3 1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/></svg>
+        </div>
+        <h2 data-i18n="onb1_title">Meet your personal AI assistant.</h2>
+        <p data-i18n="onb1_desc">Always ready to write, plan, translate, code, and think alongside you in English, Hindi, and Assamese.</p>
+      </div>
+
+      <div class="onboarding-slide" data-step="1">
+        <div class="onboarding-art">
+          <div class="orb-core" style="animation-duration:7s;"></div>
+          <svg class="art-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+        </div>
+        <h2 data-i18n="onb2_title">Ask questions and get intelligent answers.</h2>
+        <p data-i18n="onb2_desc">Stream real-time responses with live web search citations, voice conversations, and customizable AI personalities.</p>
+      </div>
+
+      <div class="onboarding-slide" data-step="2">
+        <div class="onboarding-art">
+          <div class="orb-core" style="animation-duration:13s;"></div>
+          <svg class="art-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+        </div>
+        <h2 data-i18n="onb3_title">Create images, understand documents and learn.</h2>
+        <p data-i18n="onb3_desc">Generate stunning AI artwork, inspect photos and diagrams, and summarize PDF, TXT, or DOCX files effortlessly.</p>
+      </div>
+
+      <div class="onboarding-dots" role="tablist" aria-label="Onboarding progress">
+        <span class="onboarding-dot active" data-dot="0"></span>
+        <span class="onboarding-dot" data-dot="1"></span>
+        <span class="onboarding-dot" data-dot="2"></span>
+      </div>
+
+      <div class="onboarding-actions">
+        <button type="button" id="onboarding-back" class="btn btn-secondary hidden" data-i18n="back">Back</button>
+        <button type="button" id="onboarding-next" class="btn btn-primary" data-i18n="next">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. AUTH SCREEN (Login / Signup / Forgot Password) -->
+  <section id="auth-screen" class="screen-overlay hidden" aria-label="Authentication">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="/assets/logo.svg" alt="MYGPT AI">
+        <h1>MYGPT AI</h1>
+        <p id="auth-subtitle" data-i18n="auth_welcome">Sign in to continue to your workspace</p>
+      </div>
+
+      <div id="auth-config-banner" class="banner warning hidden" role="alert"></div>
+      <div id="auth-error-banner" class="banner danger hidden" role="alert"></div>
+      <div id="auth-info-banner" class="banner info hidden" role="status"></div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true" data-i18n="login">Login</button>
+        <button type="button" id="tab-signup" class="auth-tab" role="tab" aria-selected="false" data-i18n="signup">Sign Up</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <div class="field hidden" id="field-name">
+          <label for="auth-name" data-i18n="full_name">Full Name</label>
+          <input id="auth-name" class="input" type="text" autocomplete="name" placeholder="Your name">
+        </div>
+        <div class="field">
+          <label for="auth-email" data-i18n="email">Email Address</label>
+          <input id="auth-email" class="input" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field" id="field-password">
+          <label for="auth-password" data-i18n="password">Password</label>
+          <input id="auth-password" class="input" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+        </div>
+        <button type="submit" id="auth-submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          <span id="auth-submit-label" data-i18n="login">Login</span>
+        </button>
+      </form>
+
+      <div class="auth-links">
+        <button type="button" id="btn-forgot-pw" data-i18n="forgot_pw">Forgot password?</button>
+        <button type="button" id="btn-replay-onboarding">Replay Tour</button>
+      </div>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button type="button" id="btn-google-login" class="auth-google">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+        <span data-i18n="google_login">Continue with Google</span>
+      </button>
+
+      <button type="button" id="btn-guest-login" class="btn btn-secondary" style="width:100%;margin-top:10px;">
+        🚀 Continue as Guest (Instant Access)
+      </button>
+
+      <p class="auth-note" id="auth-security-note">
+        Protected by Firebase Auth when configured, or salted PBKDF2 local security on-device.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4. MAIN APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-group">
+          <img src="/assets/logo.svg" alt="MYGPT AI">
+          <span>MYGPT AI</span>
+        </div>
+        <button type="button" id="sidebar-close" class="btn-icon menu-btn" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <button type="button" id="btn-new-chat" class="sidebar-new-chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="new_chat">New Chat</span>
+      </button>
+
+      <div class="sidebar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="sidebar-search-input" type="search" placeholder="Search chats..." data-i18n-placeholder="search_chats" aria-label="Search conversations">
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span data-i18n="nav_home">Home</span>
+        </button>
+        <button type="button" class="nav-item" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="nav_chat">Chat</span>
+        </button>
+        <button type="button" class="nav-item" data-view="images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+          <span data-i18n="nav_images">Image Studio</span>
+        </button>
+        <button type="button" class="nav-item" data-view="documents">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span data-i18n="nav_docs">Documents</span>
+        </button>
+        <button type="button" class="nav-item" data-view="memories">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7Z"/><path d="M9 21h6"/><path d="M10 17h4"/></svg>
+          <span data-i18n="nav_memories">AI Memory</span>
+        </button>
+        <button type="button" class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span data-i18n="nav_history">History & Archive</span>
+        </button>
+        <button type="button" class="nav-item" data-view="models">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          <span data-i18n="nav_models">AI Models</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="nav_settings">Settings</span>
+        </button>
+        <button type="button" class="nav-item hidden" id="nav-admin" data-view="admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span data-i18n="nav_admin">Admin Panel</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-title" data-i18n="recent_chats">Recent Conversations</div>
+      <div id="sidebar-history" class="sidebar-history" aria-label="Recent conversations"></div>
+
+      <div id="sidebar-profile-btn" class="sidebar-profile" role="button" tabindex="0" aria-label="Open profile">
+        <div id="sidebar-avatar" class="avatar">U</div>
+        <div class="sidebar-profile-meta">
+          <strong id="sidebar-user-name">User</strong>
+          <span id="sidebar-user-email">Not signed in</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-area">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="menu-btn" class="btn-icon menu-btn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="model-switcher" title="Switch AI model">
+            <span id="model-status-dot" class="status-dot"></span>
+            <select id="topbar-model-select" aria-label="Select AI Model"></select>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="btn-verify-reminder" class="badge badge-warn hidden" title="Verify your email address">Verify Email</button>
+          <button type="button" id="btn-open-voice" class="btn-icon" title="Voice conversation mode" aria-label="Open voice mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button type="button" id="btn-topbar-plan" class="pill-badge">
+            <span>✦</span><span class="hide-xs" id="topbar-plan-label">Free Plan</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- DYNAMIC VIEW CONTAINER -->
+      <main id="view-container" class="view-container" tabindex="-1">
+        <div id="view-inner" class="view-inner"></div>
+      </main>
+
+      <!-- FLOATING COMPOSER BAR (shown on Home & Chat views) -->
+      <div id="composer-zone" class="composer-zone">
+        <div class="composer-inner">
+          <div id="attachment-tray" class="attachment-tray hidden"></div>
+          <div class="composer-box">
+            <div id="attach-menu" class="attach-menu hidden" role="menu">
+              <button type="button" id="attach-image-btn" role="menuitem">🖼️ Upload Image (OCR / Vision)</button>
+              <button type="button" id="attach-camera-btn" role="menuitem">📷 Take Photo with Camera</button>
+              <button type="button" id="attach-doc-btn" role="menuitem">📄 Upload Document (PDF/TXT/DOCX)</button>
+              <button type="button" id="attach-search-btn" role="menuitem">🌐 Toggle Web Search</button>
+            </div>
+            <textarea id="chat-input" rows="1" placeholder="Ask anything..." data-i18n-placeholder="ask_anything" aria-label="Message input"></textarea>
+            <div class="composer-row">
+              <div class="composer-tools">
+                <button type="button" id="btn-attach" class="btn-icon" aria-label="Attach files or toggle search" title="Attach image, document, or search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <button type="button" id="btn-web-search-pill" class="chip-toggle" title="Toggle live web search grounding">
+                  <span>🌐</span><span class="hide-xs" data-i18n="web_search">Search</span>
+                </button>
+                <button type="button" id="btn-composer-mic" class="btn-icon" aria-label="Voice input" title="Speak message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </button>
+              </div>
+              <button type="button" id="btn-send" class="composer-send" aria-label="Send message" title="Send">
+                <svg id="send-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <svg id="stop-icon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              </button>
+            </div>
+          </div>
+          <!-- Hidden file inputs -->
+          <input id="input-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+          <input id="input-camera-file" type="file" accept="image/*" capture="environment" class="hidden">
+          <input id="input-doc-file" type="file" accept=".pdf,.txt,.docx" class="hidden">
+        </div>
+      </div>
+
+      <!-- MOBILE BOTTOM NAVIGATION -->
+      <nav class="bottom-nav" aria-label="Mobile navigation">
+        <button type="button" class="bnav-btn active" data-view="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="bnav-btn" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Chat</span>
+        </button>
+        <button type="button" id="bnav-voice" class="bnav-btn voice-fab" aria-label="Voice Assistant">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        </button>
+        <button type="button" class="bnav-btn" data-view="images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Images</span>
+        </button>
+        <button type="button" class="bnav-btn" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 5. VOICE CONVERSATION MODE OVERLAY -->
+  <section id="voice-overlay" class="voice-overlay hidden" aria-label="Voice Assistant Mode">
+    <div class="voice-top">
+      <select id="voice-lang-select" class="select" style="width:auto;padding:7px 12px;border-radius:999px;" aria-label="Voice language">
+        <option value="en-IN">English (India)</option>
+        <option value="en-US">English (US)</option>
+        <option value="hi-IN">हिन्दी (Hindi)</option>
+        <option value="as-IN">অসমীয়া (Assamese)</option>
+      </select>
+      <button type="button" id="voice-close-top" class="btn-icon" aria-label="Close voice mode" style="color:#fff;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:28px;">
+      <p id="voice-status" class="voice-status-label">Tap mic to speak</p>
+      <div id="voice-orb-stage" class="voice-orb-stage">
+        <div class="voice-orb-ring"></div>
+        <div class="voice-orb"></div>
+      </div>
+      <div id="voice-transcript" class="voice-transcript">I'm ready when you are. Ask anything hands-free.</div>
+    </div>
+
+    <div class="voice-controls">
+      <button type="button" id="voice-pause-btn" class="voice-ctrl-sm" title="Pause / Resume speech" aria-label="Pause or resume voice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
+      <button type="button" id="voice-mic-btn" class="voice-mic-main" aria-label="Toggle microphone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+      </button>
+      <button type="button" id="voice-stop-btn" class="voice-ctrl-sm" title="Close voice mode" aria-label="Exit voice mode">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 6. NATIVE <dialog> MODAL -->
+  <dialog id="app-modal" class="modal" closedby="any" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h1 id="modal-title">Dialog</h1>
+      <button type="button" id="modal-close-btn" class="btn-icon" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+    <div id="modal-footer" class="modal-footer"></div>
+  </dialog>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

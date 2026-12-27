@@ -1,0 +1,131 @@
+/* MYGPT AI Design Tokens — Dark Navy Cosmic aesthetic + Light/Dark/System & Accent support */
+
+:root {
+  color-scheme: light dark;
+  --font-sans: 'Inter', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Accent presets (default: cosmic blue/purple/cyan matching reference UI) */
+  --accent-1: #00d4ff;
+  --accent-2: #3b82f6;
+  --accent-3: #8b5cf6;
+  --accent-4: #ec4899;
+  --accent-glow: rgba(59, 130, 246, 0.35);
+  --accent-gradient: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 48%, var(--accent-3) 100%);
+  --accent-orb: conic-gradient(from 180deg, #00e5ff, #3b82f6, #8b5cf6, #ec4899, #ff6b4a, #00e5ff);
+
+  /* Dark palette defaults (referenced directly from MYGPT AI mobile mockup) */
+  --bg-deep: #050814;
+  --bg-base: #090e22;
+  --bg-elevated: #0f162e;
+  --bg-card: rgba(20, 28, 56, 0.72);
+  --bg-card-hover: rgba(30, 41, 78, 0.85);
+  --bg-input: rgba(14, 21, 44, 0.88);
+  --bg-bubble-user: #1b2546;
+  --bg-bubble-ai: rgba(16, 23, 47, 0.82);
+
+  --text-primary: #f1f5ff;
+  --text-secondary: #a3b1d1;
+  --text-muted: #6c7ba3;
+  --text-inverse: #050814;
+
+  --border-subtle: rgba(148, 163, 224, 0.14);
+  --border-strong: rgba(148, 163, 224, 0.28);
+
+  --status-success: #10b981;
+  --status-warning: #f59e0b;
+  --status-danger: #ef4444;
+  --status-info: #38bdf8;
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.38);
+  --shadow-glow: 0 0 28px var(--accent-glow), 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  /* Layout */
+  --sidebar-w: 280px;
+  --topbar-h: 62px;
+  --bottomnav-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Map meta[name="color-scheme"] back to CSS color-scheme (Modern Web Guidance) */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Light theme token overrides when explicit light OR system light */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  --bg-deep: #eef2ff;
+  --bg-base: #f5f7fc;
+  --bg-elevated: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-card-hover: #f1f5fe;
+  --bg-input: #ffffff;
+  --bg-bubble-user: #e0e7ff;
+  --bg-bubble-ai: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+    --bg-deep: #eef2ff;
+    --bg-base: #f5f7fc;
+    --bg-elevated: #ffffff;
+    --bg-card: rgba(255, 255, 255, 0.88);
+    --bg-card-hover: #f1f5fe;
+    --bg-input: #ffffff;
+    --bg-bubble-user: #e0e7ff;
+    --bg-bubble-ai: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border-subtle: rgba(15, 23, 42, 0.1);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+  }
+}
+
+/* Accent Color Presets */
+:root[data-accent="cyan"] {
+  --accent-1: #22d3ee;
+  --accent-2: #06b6d4;
+  --accent-3: #3b82f6;
+  --accent-glow: rgba(6, 182, 212, 0.35);
+}
+:root[data-accent="emerald"] {
+  --accent-1: #34d399;
+  --accent-2: #10b981;
+  --accent-3: #0ea5e9;
+  --accent-glow: rgba(16, 185, 129, 0.35);
+}
+:root[data-accent="sunset"] {
+  --accent-1: #fbbf24;
+  --accent-2: #f97316;
+  --accent-3: #ec4899;
+  --accent-glow: rgba(249, 115, 22, 0.35);
+}
+:root[data-accent="rose"] {
+  --accent-1: #fb7185;
+  --accent-2: #ec4899;
+  --accent-3: #8b5cf6;
+  --accent-glow: rgba(236, 72, 153, 0.35);
+}

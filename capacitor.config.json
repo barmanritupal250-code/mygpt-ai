@@ -1,0 +1,12 @@
+{
+  "appId": "com.mygptai.app",
+  "appName": "MYGPT AI",
+  "webDir": "public",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#050814"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
