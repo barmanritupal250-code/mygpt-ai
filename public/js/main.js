@@ -18,6 +18,7 @@ import {
 } from './auth.js';
 import {
   getConfiguredApiBase,
+  getLocalGeminiKey,
   getLocalSession,
   getLocalUserData,
   localChangePassword,
@@ -30,6 +31,7 @@ import {
   localUpdateProfile,
   saveLocalUserData,
   setConfiguredApiBase,
+  setLocalGeminiKey,
 } from './localStore.js';
 import { applyTranslations, t } from './i18n.js';
 import { setSafeMarkdown } from './markdown.js';
@@ -601,16 +603,130 @@ async function sendPrompt(textOverride = null, { editMessageId = null, regenerat
     $('voice-orb-stage').className = 'voice-orb-stage';
   }
 
-  // If user is in Local/Guest mode without a configured Firebase backend, explain clearly (NEVER fake AI answers!)
+  // If user is in Local/Guest mode without a configured backend server
   if (isLocalUser() && !state.config?.status?.geminiConfigured) {
+    const personalKey = getLocalGeminiKey();
+    if (personalKey) {
+      try {
+        const chosenModel = state.activeModel || 'gemini-helium';
+        const recent = state.messages
+          .slice(0, -1)
+          .slice(-16)
+          .filter((m) => !m.error && m.content)
+          .map((m) => `[${m.role === 'assistant' ? 'ASSISTANT' : 'USER'}]: ${m.content}`)
+          .join('\n\n');
+        const langPref = state.settings?.language || 'auto';
+        const pObj = (state.config?.personalities || []).find((p) => p.id === state.activePersonality);
+        const sysInst = [
+          `You are MYGPT AI acting as ${pObj?.name || 'Normal Assistant'}.`,
+          langPref === 'auto'
+            ? 'Automatically detect the user language (English, Hindi, Hinglish, Assamese, Bengali, Tamil, Telugu, Spanish, Arabic, etc.) and reply naturally in that same language.'
+            : `Preferred language: ${langPref}. Match the user language if they switch.`,
+          state.settings?.aiPreferences?.customInstructions || '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const promptText = recent ? `Previous conversation:\n${recent}\n\n---\nUser message:\n${text}` : text;
+        const body = {
+          model: chosenModel,
+          input: promptText,
+          system_instruction: sysInst,
+          generation_config: { temperature: Number(state.settings?.aiPreferences?.creativity ?? 0.7) },
+          stream: false,
+          store: false,
+        };
+        if (state.webSearchEnabled) body.tools = [{ type: 'google_search' }];
+
+        const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': personalKey,
+          },
+          body: JSON.stringify(body),
+          signal: state.streamAbort.signal,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data?.error?.message || `Gemini API error (${resp.status}). Check your key in Settings.`);
+        }
+        const steps = Array.isArray(data.steps) ? data.steps : [];
+        let outText = data.output_text || '';
+        const citations = [];
+        for (const st of steps) {
+          if (st.type === 'model_output' && Array.isArray(st.content)) {
+            for (const c of st.content) {
+              if (c.type === 'text' && !data.output_text) outText += c.text || '';
+              if (Array.isArray(c.annotations)) {
+                for (const ann of c.annotations) {
+                  if (ann.type === 'url_citation' && ann.url) citations.push({ url: ann.url, title: ann.title });
+                }
+              }
+            }
+          }
+        }
+        assistantMsg.content = outText || 'No response text returned.';
+        assistantMsg.citations = citations;
+        setSafeMarkdown(bubble, assistantMsg.content, false);
+        wireCodeCopyButtons(bubble, assistantMsg.content);
+        if (citations.length) {
+          body.insertBefore?.(createCitationsBox(citations), body.querySelector('.msg-actions'));
+        }
+        if (voiceReply || state.settings?.voiceSettings?.autoPlay) {
+          const vSettings = getEffectiveVoiceSettings();
+          speakText(assistantMsg.content, vSettings, {
+            onStart: () => {
+              if (state.voiceModeOpen) {
+                $('voice-status').textContent = 'Speaking...';
+                $('voice-orb-stage').className = 'voice-orb-stage speaking';
+              }
+            },
+            onEnd: () => {
+              if (state.voiceModeOpen) {
+                $('voice-status').textContent = 'Tap mic to speak';
+                $('voice-orb-stage').className = 'voice-orb-stage';
+                if (vSettings.continuousMode && state.voiceModeOpen) setTimeout(() => triggerVoiceListen(), 350);
+              }
+            },
+          });
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          setSafeMarkdown(bubble, '_Generation stopped._', false);
+        } else {
+          assistantMsg.error = true;
+          assistantMsg.content = `⚠️ ${err.message}`;
+          setSafeMarkdown(bubble, assistantMsg.content, false);
+          toast(err.message, 'error');
+        }
+      } finally {
+        setStreamingUi(false);
+        state.streamAbort = null;
+        if (!state.activeConversation) {
+          state.activeConversation = {
+            conversationId: `local_conv_${Date.now()}`,
+            title: text.slice(0, 48) || 'New Chat',
+            archived: false,
+            updatedAt: new Date().toISOString(),
+          };
+          state.conversations.unshift(state.activeConversation);
+        }
+        persistLocalState();
+        renderSidebarHistory();
+        scrollChatToBottom();
+      }
+      return;
+    }
+
     setStreamingUi(false);
     assistantMsg.error = true;
     assistantMsg.content =
-      'AI Backend not connected yet. To get **real AI replies in any language**, open **Settings → Server Connection** and connect your deployed MYGPT AI HTTPS server (configured with `GEMINI_API_KEY`). You can still test **Voice Assistant voices**, **Theme**, **Languages**, and **Local Notes/Chats** right now!';
+      'AI Backend not connected yet. To get **real AI replies in any language**, open **Settings → AI & Server Connection** and either connect your MYGPT AI HTTPS server URL **or** save your own personal Gemini API key on this device.';
     setSafeMarkdown(bubble, assistantMsg.content, false);
     if (voiceReply) {
       speakText(
-        'Please connect your MYGPT AI backend server with a Gemini API key in Settings to enable live AI replies.',
+        'Please open Settings to connect your MYGPT AI server or add your personal Gemini API key.',
         getEffectiveVoiceSettings(),
         {
           onStart: () => {
@@ -941,13 +1057,26 @@ async function handleDocUpload(file) {
   }
 }
 
+function refreshModelStatus() {
+  const hasKey = Boolean(getLocalGeminiKey());
+  if (state.config?.models) {
+    state.config.models = state.config.models.map((m) =>
+      m.provider === 'google' ? { ...m, available: hasKey || Boolean(state.config.status?.geminiConfigured) } : m
+    );
+  }
+  populateModelSelect();
+}
+
 async function reloadConfig() {
   try {
-    state.config = await apiRequest('/api/config');
-    populateModelSelect();
+    const cfg = await apiRequest('/api/config');
+    if (cfg && Array.isArray(cfg.models) && Array.isArray(cfg.personalities)) {
+      state.config = cfg;
+    }
+    refreshModelStatus();
     if (state.activeView === 'settings') navigate('settings');
   } catch {
-    // Offline or standalone APK
+    refreshModelStatus();
   }
 }
 
@@ -975,6 +1104,9 @@ const actions = {
   retryLastMessage,
   getApiBase: getConfiguredApiBase,
   setApiBase: setConfiguredApiBase,
+  getLocalKey: getLocalGeminiKey,
+  setLocalKey: setLocalGeminiKey,
+  refreshModelStatus,
   reloadConfig,
 };
 
@@ -1287,26 +1419,38 @@ async function bootstrap() {
   }
 
   try {
-    state.config = await apiRequest('/api/config');
+    const cfg = await apiRequest('/api/config');
+    if (cfg && Array.isArray(cfg.models) && cfg.models.length && Array.isArray(cfg.personalities) && cfg.personalities.length) {
+      state.config = cfg;
+    } else {
+      throw new Error('Invalid config shape');
+    }
   } catch {
-    // Offline / standalone APK mode — no error thrown!
+    const hasLocalKey = Boolean(getLocalGeminiKey());
+    // Full offline / standalone APK catalog so dropdowns are NEVER empty!
     state.config = {
       appName: 'MYGPT AI',
       status: { geminiConfigured: false, firebaseConfigured: false },
-      models: [{ id: 'gemini-helium', name: 'Gemini Helium', provider: 'google', type: 'chat', available: false, contextWindow: '1M tokens', capabilities: ['chat', 'streaming', 'multilingual'] }],
+      models: [
+        { id: 'gemini-helium', name: 'Gemini Helium', provider: 'google', type: 'chat', available: hasLocalKey, contextWindow: '1M tokens', capabilities: ['chat', 'streaming', 'vision', 'web_search', 'multilingual'], description: 'Fast, token-efficient flagship model for everyday chat, coding, vision & docs.' },
+        { id: 'gemini-4-neon', name: 'Gemini 4 Neon', provider: 'google', type: 'chat', available: hasLocalKey, contextWindow: '1M tokens', capabilities: ['chat', 'streaming', 'vision', 'web_search', 'multilingual'], description: 'Frontier intelligence with rapid end-to-end reasoning.' },
+        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'google', type: 'chat', available: hasLocalKey, contextWindow: '1M tokens', capabilities: ['chat', 'streaming', 'vision', 'web_search', 'multilingual'], description: 'Strongest frontier reasoning model for complex work.' },
+        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', provider: 'google', type: 'chat', available: hasLocalKey, contextWindow: '1M tokens', capabilities: ['chat', 'streaming', 'multilingual'], description: 'Ultra-fast lightweight model for quick replies and summaries.' },
+      ],
       personalities: [
-        { id: 'normal', name: 'Normal Assistant' },
-        { id: 'friendly', name: 'Friendly Assistant' },
-        { id: 'professional', name: 'Professional Assistant' },
-        { id: 'teacher', name: 'Teacher' },
-        { id: 'coding', name: 'Coding Expert' },
-        { id: 'creative', name: 'Creative Writer' },
-        { id: 'research', name: 'Research Assistant' },
+        { id: 'normal', name: 'Normal Assistant', description: 'Balanced, clear and helpful across everyday tasks.' },
+        { id: 'friendly', name: 'Friendly Assistant', description: 'Warm, encouraging and conversational.' },
+        { id: 'professional', name: 'Professional Assistant', description: 'Executive, concise and structured.' },
+        { id: 'teacher', name: 'Teacher', description: 'Explains step by step with simple examples.' },
+        { id: 'coding', name: 'Coding Expert', description: 'Senior engineer for clean, secure code.' },
+        { id: 'creative', name: 'Creative Writer', description: 'Imaginative storytelling and copywriting.' },
+        { id: 'research', name: 'Research Assistant', description: 'Analytical researcher with citations.' },
       ],
       imageStyles: [],
-      aspectRatios: ['1:1', '16:9', '9:16'],
+      aspectRatios: ['1:1', '16:9', '9:16', '4:3', '3:4'],
     };
   }
+  refreshModelStatus();
 
   const fbWeb = state.config?.firebaseWebConfig;
   const authBanner = $('auth-config-banner');

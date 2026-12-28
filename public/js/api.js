@@ -34,6 +34,12 @@ export async function apiRequest(path, options = {}) {
       });
 
       const contentType = resp.headers.get('content-type') || '';
+      if (path.startsWith('/api/') && !contentType.includes('application/json')) {
+        const err = new Error('API server not reachable at this origin.');
+        err.status = 503;
+        err.code = 'NON_JSON_RESPONSE';
+        throw err;
+      }
       const data = contentType.includes('application/json') ? await resp.json() : await resp.text();
 
       if (!resp.ok) {

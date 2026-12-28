@@ -40,27 +40,29 @@ jobs:
       - name: Copy APK artifact
         run: |
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/MYGPT-AI-v1.1.0.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/MYGPT-AI-v1.2.0.apk
 
       - name: Upload APK as GitHub Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MYGPT-AI-Android-APK
-          path: release-apk/MYGPT-AI-v1.1.0.apk
+          path: release-apk/MYGPT-AI-v1.2.0.apk
           retention-days: 30
 
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.1.0
-          name: MYGPT AI v1.1.0 (Android APK)
+          tag_name: v1.2.0
+          name: MYGPT AI v1.2.0 (Android APK)
           body: |
-            Installable Android APK for **MYGPT AI v1.1.0**.
-            - Instant Zero-Error Login (Salted PBKDF2 local accounts + Guest Mode + Firebase Cloud Auth)
-            - Talk in **28+ languages** (Auto-detect, English, Hindi, Assamese, Bengali, Tamil, Telugu, Marathi, Gujarati, Spanish, French, Arabic, Japanese & more)
-            - **Voice Assistant** with any device voice + Gemini neural TTS voices, speed/pitch sliders, and Test Voice preview
-            - **Note:** For live Gemini AI chat, image generation, and cloud sync, connect your HTTPS MYGPT AI server in **Settings → Server Connection**.
-          files: release-apk/MYGPT-AI-v1.1.0.apk
+            Installable Android APK for **MYGPT AI v1.2.0**.
+            - **Fixed Android status bar / notch overlap** (native WindowInsetsCompat padding + CSS safe-area top insets + dark navy status/navigation bars)
+            - **Fixed blank Default Model & Default Personality dropdowns** in Settings (full offline catalog + strict JSON API response validation)
+            - **Improved mobile Settings layout** (clean stacked dropdowns, no clipped labels)
+            - **Optional On-Device Gemini API Key (BYOK)**: paste your own personal Google AI Studio key in **Settings → AI & Server Connection** (stored only on your phone — never hardcoded in GitHub or APK)
+            - Zero-error Login (Guest Mode + PBKDF2 local accounts + Firebase Cloud Auth)
+            - Talk in **28+ languages** + **Any-Voice Assistant** with device voices & 9 Gemini neural voices
+          files: release-apk/MYGPT-AI-v1.2.0.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

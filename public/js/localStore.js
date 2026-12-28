@@ -6,6 +6,7 @@ const KEYS = {
   session: 'mygpt_local_session_v1',
   dataPrefix: 'mygpt_local_data_v1_',
   apiBase: 'mygpt_server_url_v1',
+  geminiKey: 'mygpt_local_gemini_key_v1',
 };
 
 function readJson(key, fallback) {
@@ -39,10 +40,25 @@ export function setConfiguredApiBase(url) {
   } catch {}
 }
 
+export function getLocalGeminiKey() {
+  try {
+    return (localStorage.getItem(KEYS.geminiKey) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setLocalGeminiKey(key) {
+  try {
+    const clean = String(key || '').trim();
+    if (clean) localStorage.setItem(KEYS.geminiKey, clean);
+    else localStorage.removeItem(KEYS.geminiKey);
+  } catch {}
+}
+
 export function resolveApiUrl(path) {
   const base = getConfiguredApiBase();
   if (base) return `${base}${path}`;
-  // On Capacitor native app (capacitor://localhost or https://localhost without backend), return relative only if http(s)
   return path;
 }
 

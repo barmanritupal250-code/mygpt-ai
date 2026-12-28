@@ -1230,15 +1230,27 @@ export function renderSettingsView(container, ctx) {
     </div>
 
     <div class="card">
-      <h3>Server Connection (For Android APK / Remote Host)</h3>
+      <h3>AI & Server Connection</h3>
       <p style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 10px;">
-        Connect this app/APK to your deployed MYGPT AI HTTPS backend URL to enable live Gemini AI, image generation, and cloud sync. Leave blank if using the same server origin.
+        <strong>Option 1 (Recommended for web/production):</strong> Connect your deployed MYGPT AI HTTPS server URL (keeps API keys strictly on the server).
       </p>
       <div class="field">
         <label for="set-server-url">Backend Server URL (optional)</label>
         <input id="set-server-url" class="input" type="url" placeholder="https://your-mygpt-server.example.com" value="${escapeHtml(actions.getApiBase?.() || '')}">
       </div>
       <button type="button" id="btn-save-server-url" class="btn btn-secondary btn-sm">Save & Reconnect</button>
+      <hr style="border:none;border-top:1px solid var(--border-subtle);margin:16px 0;">
+      <p style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 10px;">
+        <strong>Option 2 (Personal APK / On-Device Only):</strong> Paste your own Gemini API key here. It stays <em>only on this device</em> (never committed to GitHub or shared).
+      </p>
+      <div class="field">
+        <label for="set-gemini-key">Personal Gemini API Key (optional)</label>
+        <input id="set-gemini-key" class="input" type="password" autocomplete="off" placeholder="Paste your personal Google AI Studio key" value="${escapeHtml(actions.getLocalKey?.() || '')}">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="btn-save-gemini-key" class="btn btn-primary btn-sm">Save Key on Device</button>
+        <button type="button" id="btn-clear-gemini-key" class="btn btn-danger btn-sm">Remove Key</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1300,6 +1312,20 @@ export function renderSettingsView(container, ctx) {
     actions.setApiBase?.(url);
     toast(url ? 'Backend URL saved! Reloading config...' : 'Reset to default server origin.', 'success');
     actions.reloadConfig?.();
+  });
+
+  container.querySelector('#btn-save-gemini-key')?.addEventListener('click', () => {
+    const key = container.querySelector('#set-gemini-key').value.trim();
+    actions.setLocalKey?.(key);
+    toast(key ? 'Personal Gemini key saved on this device!' : 'Key cleared.', 'success');
+    actions.refreshModelStatus?.();
+  });
+
+  container.querySelector('#btn-clear-gemini-key')?.addEventListener('click', () => {
+    container.querySelector('#set-gemini-key').value = '';
+    actions.setLocalKey?.('');
+    toast('Personal Gemini key removed from this device.', 'info');
+    actions.refreshModelStatus?.();
   });
 
   container.querySelector('#btn-save-settings').addEventListener('click', async () => {
