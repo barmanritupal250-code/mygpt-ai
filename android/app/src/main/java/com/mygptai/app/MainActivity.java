@@ -17,8 +17,8 @@ public class MainActivity extends BridgeActivity {
 
         // Keep WebView safely below status bar/camera cutout and above gesture/nav bar on Android 10-16
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.parseColor("#050814"));
-        getWindow().setNavigationBarColor(Color.parseColor("#050814"));
+        getWindow().setStatusBarColor(Color.parseColor("#212121"));
+        getWindow().setNavigationBarColor(Color.parseColor("#212121"));
 
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
@@ -29,7 +29,7 @@ public class MainActivity extends BridgeActivity {
 
         View root = findViewById(android.R.id.content);
         if (root != null) {
-            root.setBackgroundColor(Color.parseColor("#050814"));
+            root.setBackgroundColor(Color.parseColor("#212121"));
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
                 Insets bars = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()

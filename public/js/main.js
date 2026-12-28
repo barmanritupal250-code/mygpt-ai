@@ -1290,6 +1290,7 @@ function wireEvents() {
     btn.addEventListener('click', () => navigate(btn.dataset.view))
   );
   $('btn-new-chat').addEventListener('click', startNewChat);
+  $('btn-topbar-new-chat')?.addEventListener('click', startNewChat);
   $('sidebar-profile-btn').addEventListener('click', () => navigate('profile'));
   $('btn-topbar-plan').addEventListener('click', () => navigate('profile'));
   $('menu-btn').addEventListener('click', openMobileSidebar);

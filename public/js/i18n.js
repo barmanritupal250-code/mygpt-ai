@@ -35,7 +35,7 @@ export const TRANSLATIONS = {
     recent_chats: 'Recent Conversations',
     ask_anything: 'Ask anything...',
     web_search: 'Search',
-    how_can_help: 'How can I help you?',
+    how_can_help: 'What can I help with?',
     hi: 'Hi',
     popular_topics: 'Popular Topics',
     recent_activity: 'Recent Activity',

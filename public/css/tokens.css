@@ -1,64 +1,65 @@
-/* MYGPT AI Design Tokens — Dark Navy Cosmic aesthetic + Light/Dark/System & Accent support */
+/* MYGPT AI v2.0 — Authentic ChatGPT A-to-Z Design Tokens (Dark #212121 / Sidebar #171717 / Light #ffffff) */
 
 :root {
   color-scheme: light dark;
-  --font-sans: 'Inter', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Devanagari', 'Noto Sans Bengali', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
-  /* Accent presets (default: cosmic blue/purple/cyan matching reference UI) */
-  --accent-1: #00d4ff;
-  --accent-2: #3b82f6;
-  --accent-3: #8b5cf6;
-  --accent-4: #ec4899;
-  --accent-glow: rgba(59, 130, 246, 0.35);
-  --accent-gradient: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 48%, var(--accent-3) 100%);
-  --accent-orb: conic-gradient(from 180deg, #00e5ff, #3b82f6, #8b5cf6, #ec4899, #ff6b4a, #00e5ff);
+  /* Default ChatGPT Accent (crisp monochrome white/black + optional user accent presets) */
+  --accent-1: #ececec;
+  --accent-2: #ffffff;
+  --accent-3: #b4b4b4;
+  --accent-4: #10a37f;
+  --accent-glow: rgba(255, 255, 255, 0.08);
+  --accent-gradient: linear-gradient(135deg, #ececec 0%, #ffffff 100%);
+  --accent-on: #0d0d0d;
 
-  /* Dark palette defaults (referenced directly from MYGPT AI mobile mockup) */
-  --bg-deep: #050814;
-  --bg-base: #090e22;
-  --bg-elevated: #0f162e;
-  --bg-card: rgba(20, 28, 56, 0.72);
-  --bg-card-hover: rgba(30, 41, 78, 0.85);
-  --bg-input: rgba(14, 21, 44, 0.88);
-  --bg-bubble-user: #1b2546;
-  --bg-bubble-ai: rgba(16, 23, 47, 0.82);
+  /* Authentic ChatGPT Dark Mode Palette */
+  --bg-deep: #171717;
+  --bg-base: #171717;        /* Left sidebar */
+  --bg-main: #212121;        /* Main chat canvas */
+  --bg-elevated: #2f2f2f;    /* Menus, modals, composer */
+  --bg-card: #282828;        /* Cards & secondary controls */
+  --bg-card-hover: #353535;
+  --bg-input: #2f2f2f;
+  --bg-bubble-user: #2f2f2f; /* Right-aligned user pill bubble */
+  --bg-bubble-ai: transparent; /* Real ChatGPT: NO box around AI responses */
 
-  --text-primary: #f1f5ff;
-  --text-secondary: #a3b1d1;
-  --text-muted: #6c7ba3;
-  --text-inverse: #050814;
+  --text-primary: #ececec;
+  --text-secondary: #b4b4b4;
+  --text-muted: #8e8e8e;
+  --text-inverse: #0d0d0d;
 
-  --border-subtle: rgba(148, 163, 224, 0.14);
-  --border-strong: rgba(148, 163, 224, 0.28);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  --status-success: #10b981;
+  --status-success: #10a37f;
   --status-warning: #f59e0b;
   --status-danger: #ef4444;
-  --status-info: #38bdf8;
+  --status-info: #60a5fa;
 
   /* Radii */
   --radius-xs: 8px;
   --radius-sm: 12px;
   --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-lg: 20px;
   --radius-xl: 28px;
   --radius-pill: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.38);
-  --shadow-glow: 0 0 28px var(--accent-glow), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.36);
+  --shadow-glow: 0 2px 14px rgba(0, 0, 0, 0.28);
 
   /* Layout */
-  --sidebar-w: 280px;
-  --topbar-h: 62px;
-  --bottomnav-h: 68px;
+  --sidebar-w: 268px;
+  --topbar-h: 56px;
+  --bottomnav-h: 0px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Map meta[name="color-scheme"] back to CSS color-scheme (Modern Web Guidance) */
+/* Map meta[name="color-scheme"] back to CSS color-scheme */
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
@@ -66,67 +67,83 @@
   color-scheme: light;
 }
 
-/* Light theme token overrides when explicit light OR system light */
+/* Authentic ChatGPT Light Mode Palette */
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
-  --bg-deep: #eef2ff;
-  --bg-base: #f5f7fc;
+  --bg-deep: #f9f9f9;
+  --bg-base: #f9f9f9;
+  --bg-main: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-card: rgba(255, 255, 255, 0.88);
-  --bg-card-hover: #f1f5fe;
-  --bg-input: #ffffff;
-  --bg-bubble-user: #e0e7ff;
-  --bg-bubble-ai: #ffffff;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+  --bg-card: #f4f4f4;
+  --bg-card-hover: #eaeaea;
+  --bg-input: #f4f4f4;
+  --bg-bubble-user: #f4f4f4;
+  --bg-bubble-ai: transparent;
+  --text-primary: #0d0d0d;
+  --text-secondary: #5d5d5d;
+  --text-muted: #7a7a7a;
+  --text-inverse: #ffffff;
+  --border-subtle: rgba(13, 13, 13, 0.09);
+  --border-strong: rgba(13, 13, 13, 0.16);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.1);
+  --accent-1: #0d0d0d;
+  --accent-2: #0d0d0d;
+  --accent-gradient: linear-gradient(135deg, #0d0d0d 0%, #262626 100%);
+  --accent-on: #ffffff;
 }
 
 @media (prefers-color-scheme: light) {
   :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
-    --bg-deep: #eef2ff;
-    --bg-base: #f5f7fc;
+    --bg-deep: #f9f9f9;
+    --bg-base: #f9f9f9;
+    --bg-main: #ffffff;
     --bg-elevated: #ffffff;
-    --bg-card: rgba(255, 255, 255, 0.88);
-    --bg-card-hover: #f1f5fe;
-    --bg-input: #ffffff;
-    --bg-bubble-user: #e0e7ff;
-    --bg-bubble-ai: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --border-subtle: rgba(15, 23, 42, 0.1);
-    --border-strong: rgba(15, 23, 42, 0.22);
-    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.1);
+    --bg-card: #f4f4f4;
+    --bg-card-hover: #eaeaea;
+    --bg-input: #f4f4f4;
+    --bg-bubble-user: #f4f4f4;
+    --bg-bubble-ai: transparent;
+    --text-primary: #0d0d0d;
+    --text-secondary: #5d5d5d;
+    --text-muted: #7a7a7a;
+    --text-inverse: #ffffff;
+    --border-subtle: rgba(13, 13, 13, 0.09);
+    --border-strong: rgba(13, 13, 13, 0.16);
+    --accent-1: #0d0d0d;
+    --accent-2: #0d0d0d;
+    --accent-gradient: linear-gradient(135deg, #0d0d0d 0%, #262626 100%);
+    --accent-on: #ffffff;
   }
 }
 
-/* Accent Color Presets */
-:root[data-accent="cyan"] {
-  --accent-1: #22d3ee;
-  --accent-2: #06b6d4;
-  --accent-3: #3b82f6;
-  --accent-glow: rgba(6, 182, 212, 0.35);
-}
+/* Optional User Accent Presets */
 :root[data-accent="emerald"] {
-  --accent-1: #34d399;
-  --accent-2: #10b981;
-  --accent-3: #0ea5e9;
-  --accent-glow: rgba(16, 185, 129, 0.35);
+  --accent-1: #10a37f;
+  --accent-2: #0d8c6d;
+  --accent-gradient: linear-gradient(135deg, #10a37f, #0d8c6d);
+  --accent-on: #ffffff;
+}
+:root[data-accent="cyan"] {
+  --accent-1: #2563eb;
+  --accent-2: #3b82f6;
+  --accent-gradient: linear-gradient(135deg, #2563eb, #3b82f6);
+  --accent-on: #ffffff;
+}
+:root[data-accent="cosmic"] {
+  --accent-1: #ececec;
+  --accent-2: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #ececec, #ffffff);
+  --accent-on: #0d0d0d;
 }
 :root[data-accent="sunset"] {
-  --accent-1: #fbbf24;
-  --accent-2: #f97316;
-  --accent-3: #ec4899;
-  --accent-glow: rgba(249, 115, 22, 0.35);
+  --accent-1: #f97316;
+  --accent-2: #ea580c;
+  --accent-gradient: linear-gradient(135deg, #f97316, #ea580c);
+  --accent-on: #ffffff;
 }
 :root[data-accent="rose"] {
-  --accent-1: #fb7185;
-  --accent-2: #ec4899;
-  --accent-3: #8b5cf6;
-  --accent-glow: rgba(236, 72, 153, 0.35);
+  --accent-1: #ec4899;
+  --accent-2: #db2777;
+  --accent-gradient: linear-gradient(135deg, #ec4899, #db2777);
+  --accent-on: #ffffff;
 }

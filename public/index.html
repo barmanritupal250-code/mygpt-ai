@@ -13,7 +13,7 @@
       if (accent) document.documentElement.setAttribute("data-accent", accent);
     } catch {}
   </script>
-  <meta name="theme-color" content="#090e22">
+  <meta name="theme-color" content="#212121">
   <meta name="description" content="MYGPT AI – Advanced Personal AI Assistant for intelligent chat, voice conversations, image understanding, image generation, document analysis, and live web search.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -232,11 +232,11 @@
 
     <!-- MAIN AREA -->
     <div class="main-area">
-      <!-- TOP BAR -->
+      <!-- TOP BAR (Authentic ChatGPT Layout) -->
       <header class="topbar">
         <div class="topbar-left">
           <button type="button" id="menu-btn" class="btn-icon menu-btn" aria-label="Open menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="17" x2="18" y2="17"/></svg>
           </button>
           <div class="model-switcher" title="Switch AI model">
             <span id="model-status-dot" class="status-dot"></span>
@@ -245,11 +245,11 @@
         </div>
         <div class="topbar-right">
           <button type="button" id="btn-verify-reminder" class="badge badge-warn hidden" title="Verify your email address">Verify Email</button>
-          <button type="button" id="btn-open-voice" class="btn-icon" title="Voice conversation mode" aria-label="Open voice mode">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <button type="button" id="btn-topbar-new-chat" class="btn-icon" title="New chat" aria-label="New chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
           <button type="button" id="btn-topbar-plan" class="pill-badge">
-            <span>✦</span><span class="hide-xs" id="topbar-plan-label">Free Plan</span>
+            <span id="topbar-plan-label">Free</span>
           </button>
         </div>
       </header>
@@ -259,36 +259,43 @@
         <div id="view-inner" class="view-inner"></div>
       </main>
 
-      <!-- FLOATING COMPOSER BAR (shown on Home & Chat views) -->
+      <!-- FLOATING CHATGPT PILL COMPOSER -->
       <div id="composer-zone" class="composer-zone">
         <div class="composer-inner">
           <div id="attachment-tray" class="attachment-tray hidden"></div>
           <div class="composer-box">
             <div id="attach-menu" class="attach-menu hidden" role="menu">
-              <button type="button" id="attach-image-btn" role="menuitem">🖼️ Upload Image (OCR / Vision)</button>
-              <button type="button" id="attach-camera-btn" role="menuitem">📷 Take Photo with Camera</button>
-              <button type="button" id="attach-doc-btn" role="menuitem">📄 Upload Document (PDF/TXT/DOCX)</button>
-              <button type="button" id="attach-search-btn" role="menuitem">🌐 Toggle Web Search</button>
+              <button type="button" id="attach-image-btn" role="menuitem">🖼️ Add photos (OCR / Vision)</button>
+              <button type="button" id="attach-camera-btn" role="menuitem">📷 Take photo</button>
+              <button type="button" id="attach-doc-btn" role="menuitem">📄 Add file (PDF, TXT, DOCX)</button>
+              <button type="button" id="attach-search-btn" role="menuitem">🌐 Search the web</button>
             </div>
-            <textarea id="chat-input" rows="1" placeholder="Ask anything..." data-i18n-placeholder="ask_anything" aria-label="Message input"></textarea>
+            <textarea id="chat-input" rows="1" placeholder="Ask anything" data-i18n-placeholder="ask_anything" aria-label="Message input"></textarea>
             <div class="composer-row">
               <div class="composer-tools">
-                <button type="button" id="btn-attach" class="btn-icon" aria-label="Attach files or toggle search" title="Attach image, document, or search">
+                <button type="button" id="btn-attach" class="btn-icon" aria-label="Add files" title="Attach image, camera, document, or web search">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
-                <button type="button" id="btn-web-search-pill" class="chip-toggle" title="Toggle live web search grounding">
-                  <span>🌐</span><span class="hide-xs" data-i18n="web_search">Search</span>
-                </button>
-                <button type="button" id="btn-composer-mic" class="btn-icon" aria-label="Voice input" title="Speak message">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                <button type="button" id="btn-web-search-pill" class="chip-toggle" title="Search the web">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <span data-i18n="web_search">Search</span>
                 </button>
               </div>
-              <button type="button" id="btn-send" class="composer-send" aria-label="Send message" title="Send">
-                <svg id="send-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                <svg id="stop-icon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
-              </button>
+              <div class="composer-right-actions">
+                <button type="button" id="btn-composer-mic" class="btn-icon" aria-label="Dictate" title="Voice input">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </button>
+                <button type="button" id="btn-open-voice" class="btn-icon" aria-label="Voice mode" title="Use voice mode">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="6" x2="10" y2="18"/><line x1="14" y1="8" x2="14" y2="16"/><line x1="18" y1="11" x2="18" y2="13"/></svg>
+                </button>
+                <button type="button" id="btn-send" class="composer-send" aria-label="Send message" title="Send">
+                  <svg id="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                  <svg id="stop-icon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                </button>
+              </div>
             </div>
           </div>
+          <p class="composer-disclaimer">MYGPT AI can make mistakes. Check important info.</p>
           <!-- Hidden file inputs -->
           <input id="input-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
           <input id="input-camera-file" type="file" accept="image/*" capture="environment" class="hidden">

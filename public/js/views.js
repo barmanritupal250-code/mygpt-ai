@@ -11,93 +11,47 @@ import { changeUserPassword, resendVerification, updateFirebaseDisplayName, sign
 export function renderHomeView(container, ctx) {
   const { state, actions } = ctx;
   const lang = state.settings?.language || 'en';
-  const name = state.user?.name?.split(' ')[0] || 'there';
   const recent = (state.conversations || []).slice(0, 4);
 
   const quickActions = [
-    { icon: '✍️', label: t('qa_write', lang), prompt: 'Write a compelling professional email proposing a new project idea.' },
-    { icon: '🎓', label: t('qa_learn', lang), prompt: 'Teach me how neural networks learn in simple terms with an everyday analogy.' },
-    { icon: '💻', label: t('qa_code', lang), prompt: 'Write a clean, secure REST API endpoint in Node.js Express with input validation.' },
-    { icon: '🖼️', label: t('qa_image', lang), action: () => document.getElementById('input-image-file')?.click() },
-    { icon: '📄', label: t('qa_doc', lang), action: () => actions.navigate('documents') },
-    { icon: '💡', label: t('qa_brainstorm', lang), prompt: 'Brainstorm 7 practical AI startup ideas tailored for students and small businesses in India.' },
+    { icon: '🎨', label: 'Create image', action: () => actions.navigate('images') },
+    { icon: '📄', label: 'Summarize text', action: () => actions.navigate('documents') },
+    { icon: '💻', label: 'Code', prompt: 'Write a clean, secure REST API endpoint in Node.js Express with input validation.' },
+    { icon: '🎓', label: 'Help me learn', prompt: 'Teach me how neural networks learn in simple terms with an everyday analogy.' },
+    { icon: '✍️', label: 'Help me write', prompt: 'Write a clear, professional email proposing a new project idea.' },
+    { icon: '🌐', label: 'Search web', action: () => { actions.setWebSearch(true); actions.navigate('chat'); document.getElementById('chat-input')?.focus(); } },
   ];
 
-  const configWarn = !state.config?.status?.geminiConfigured
-    ? `<div class="banner warning"><span>⚠️</span><div><strong>AI API Key Needed:</strong> Add <code>GEMINI_API_KEY</code> to your backend <code>.env</code> file to enable live streaming chat, image generation, vision, and document AI.</div></div>`
-    : '';
-
   container.innerHTML = `
-    ${configWarn}
-    <div class="home-hero">
-      <div class="home-greeting">✦ ${escapeHtml(t('hi', lang))}, ${escapeHtml(name)}</div>
+    <div class="home-chatgpt">
       <h1>${escapeHtml(t('how_can_help', lang))}</h1>
       <div class="quick-chips" id="home-quick-chips">
         ${quickActions
           .map(
             (q, i) => `
           <button type="button" class="quick-chip" data-qa="${i}">
-            <span class="chip-icon">${q.icon}</span>
+            <span>${q.icon}</span>
             <span>${escapeHtml(q.label)}</span>
           </button>`
           )
           .join('')}
       </div>
+      ${
+        recent.length
+          ? `
+        <div class="recent-grid">
+          ${recent
+            .map(
+              (c) => `
+            <button type="button" class="recent-pill" data-open-conv="${escapeHtml(c.conversationId)}">
+              <span>${escapeHtml(c.title || 'New chat')}</span>
+            </button>`
+            )
+            .join('')}
+        </div>`
+          : ''
+      }
     </div>
-
-    <div class="section-heading">
-      <h2>${escapeHtml(t('popular_topics', lang))}</h2>
-    </div>
-    <div class="topics-grid">
-      <button type="button" class="topic-card" data-topic-nav="images">
-        <div class="topic-icon-badge badge-purple">🎨</div>
-        <div>
-          <h3>Image Studio</h3>
-          <p>Generate artwork, choose styles & aspect ratios, download and save history.</p>
-        </div>
-      </button>
-      <button type="button" class="topic-card" data-topic-nav="documents">
-        <div class="topic-icon-badge badge-blue">📄</div>
-        <div>
-          <h3>Document Assistant</h3>
-          <p>Upload PDF, TXT, or DOCX to summarize, extract notes, and ask questions.</p>
-        </div>
-      </button>
-      <button type="button" class="topic-card" data-topic-voice="1">
-        <div class="topic-icon-badge badge-pink">🎙️</div>
-        <div>
-          <h3>Voice Assistant</h3>
-          <p>Speak hands-free in English, Hindi, or Assamese with live audio replies.</p>
-        </div>
-      </button>
-      <button type="button" class="topic-card" data-topic-search="1">
-        <div class="topic-icon-badge badge-emerald">🌐</div>
-        <div>
-          <h3>Live Web Search</h3>
-          <p>Ask about current events with verified sources and clear citations.</p>
-        </div>
-      </button>
-    </div>
-
-    ${
-      recent.length
-        ? `
-    <div class="section-heading">
-      <h2>${escapeHtml(t('recent_activity', lang))}</h2>
-      <button type="button" id="home-see-more">${escapeHtml(t('see_more', lang))}</button>
-    </div>
-    <div class="recent-grid">
-      ${recent
-        .map(
-          (c) => `
-        <button type="button" class="recent-pill" data-open-conv="${escapeHtml(c.conversationId)}">
-          <span>💬 ${escapeHtml(c.title || 'New Chat')}</span>
-        </button>`
-        )
-        .join('')}
-    </div>`
-        : ''
-    }
   `;
 
   container.querySelectorAll('[data-qa]').forEach((btn) => {
@@ -108,16 +62,6 @@ export function renderHomeView(container, ctx) {
     });
   });
 
-  container.querySelectorAll('[data-topic-nav]').forEach((b) =>
-    b.addEventListener('click', () => actions.navigate(b.dataset.topicNav))
-  );
-  container.querySelector('[data-topic-voice]')?.addEventListener('click', () => actions.openVoiceMode());
-  container.querySelector('[data-topic-search]')?.addEventListener('click', () => {
-    actions.setWebSearch(true);
-    actions.navigate('chat');
-    document.getElementById('chat-input')?.focus();
-  });
-  container.querySelector('#home-see-more')?.addEventListener('click', () => actions.navigate('history'));
   container.querySelectorAll('[data-open-conv]').forEach((b) =>
     b.addEventListener('click', () => actions.openConversation(b.dataset.openConv))
   );
@@ -279,12 +223,14 @@ export function appendMessageBubble(streamEl, msg, ctx, { streaming = false } = 
     actionsBar.append(editBtn, copyBtn);
   } else if (msg.role === 'assistant' && !streaming) {
     actionsBar.append(
-      makeActionBtn('📋 Copy', () => copyToClipboard(msg.content)),
-      makeActionBtn('🔊 Speak', () => speakText(msg.content, state.settings?.voiceSettings || {})),
+      makeActionBtn('📋', () => copyToClipboard(msg.content), 'Copy'),
+      makeActionBtn('👍', () => toast('Thanks for your feedback!', 'success', 1400), 'Good response'),
+      makeActionBtn('👎', () => toast('Feedback noted. We will keep improving.', 'info', 1600), 'Bad response'),
+      makeActionBtn('🔊', () => speakText(msg.content, state.settings?.voiceSettings || {}), 'Read aloud'),
       makeActionBtn('⏸️', () => pauseOrResumeSpeaking(), 'Pause/Resume voice'),
       makeActionBtn('⏹️', () => stopSpeaking(), 'Stop voice'),
-      makeActionBtn('🔄 Regenerate', () => actions.regenerateFromMessage(msg)),
-      makeActionBtn('↗ Share', () => shareText(msg.content))
+      makeActionBtn('🔄', () => actions.regenerateFromMessage(msg), 'Regenerate'),
+      makeActionBtn('↗', () => shareText(msg.content), 'Share')
     );
   }
 

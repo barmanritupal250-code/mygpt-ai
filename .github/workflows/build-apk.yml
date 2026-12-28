@@ -40,29 +40,29 @@ jobs:
       - name: Copy APK artifact
         run: |
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/MYGPT-AI-v1.2.0.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/MYGPT-AI-v2.0.0.apk
 
       - name: Upload APK as GitHub Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MYGPT-AI-Android-APK
-          path: release-apk/MYGPT-AI-v1.2.0.apk
+          path: release-apk/MYGPT-AI-v2.0.0.apk
           retention-days: 30
 
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.2.0
-          name: MYGPT AI v1.2.0 (Android APK)
+          tag_name: v2.0.0
+          name: MYGPT AI v2.0.0 — ChatGPT Edition (Android APK)
           body: |
-            Installable Android APK for **MYGPT AI v1.2.0**.
-            - **Fixed Android status bar / notch overlap** (native WindowInsetsCompat padding + CSS safe-area top insets + dark navy status/navigation bars)
-            - **Fixed blank Default Model & Default Personality dropdowns** in Settings (full offline catalog + strict JSON API response validation)
-            - **Improved mobile Settings layout** (clean stacked dropdowns, no clipped labels)
-            - **Optional On-Device Gemini API Key (BYOK)**: paste your own personal Google AI Studio key in **Settings → AI & Server Connection** (stored only on your phone — never hardcoded in GitHub or APK)
-            - Zero-error Login (Guest Mode + PBKDF2 local accounts + Firebase Cloud Auth)
-            - Talk in **28+ languages** + **Any-Voice Assistant** with device voices & 9 Gemini neural voices
-          files: release-apk/MYGPT-AI-v1.2.0.apk
+            Installable Android APK for **MYGPT AI v2.0.0 (ChatGPT A-to-Z Edition)**.
+            - **Authentic ChatGPT Dark (#212121 / #171717) & Light UI**: bubble-less AI prose, compact `#2f2f2f` user pill bubbles, `#2f2f2f` pill composer with waveform Voice Mode button & `↑` send arrow, minimalist disclaimer, centered *"What can I help with?"* home screen, and date-grouped sidebar (`Pinned`, `Today`, `Yesterday`, `Previous 7 Days`, `Older`).
+            - **Android Status Bar Safe Area Fix**: Native `WindowInsetsCompat` padding + `#212121` system bars + CSS `--safe-top` insets so nothing overlaps the clock/camera cutout.
+            - **Zero-Error Login** (Guest Mode + salted PBKDF2 local accounts + Firebase Cloud Auth).
+            - **Full Offline Catalog**: Default Model & Default Personality dropdowns are always populated.
+            - **28+ Languages & Any-Voice Assistant** (device voices + 9 Gemini neural voices + speed/pitch/test voice + continuous hands-free mode).
+            - **Optional On-Device Personal Gemini API Key (BYOK)** in **Settings → AI & Server Connection** (never hardcoded in GitHub or APK).
+          files: release-apk/MYGPT-AI-v2.0.0.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
