@@ -280,6 +280,7 @@
   color: var(--text-primary);
   font-size: 0.78rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 .pill-badge:hover { background: var(--bg-card-hover); }
 

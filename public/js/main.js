@@ -225,7 +225,7 @@ function populateModelSelect() {
   sel.innerHTML = chatModels
     .map(
       (m) =>
-        `<option value="${m.id}" ${m.id === state.activeModel ? 'selected' : ''}>${m.name}${m.available ? '' : ' (Key needed)'}</option>`
+        `<option value="${m.id}" ${m.id === state.activeModel ? 'selected' : ''}>${m.name}</option>`
     )
     .join('');
 
